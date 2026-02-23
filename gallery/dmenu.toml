@@ -1,0 +1,10 @@
+[options]
+case_sensitive = false
+placeholder = "Search..."
+
+[commands.open]
+command = ["open", "$name"]
+
+[window]
+width = 600
+height = 800

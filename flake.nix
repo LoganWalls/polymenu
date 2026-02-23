@@ -31,16 +31,18 @@
         toolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
         craneLib = (crane.mkLib pkgs).overrideToolchain toolchain;
         buildDeps = with pkgs; (
-          [nodePackages.pnpm nodejs]
-          ++ lib.optionals stdenv.isLinux [
+          lib.optionals stdenv.isLinux [
             pkg-config
-            mesa
-            webkitgtk_4_1
+            vulkan-loader
+            wayland
             libxkbcommon
             xorg.libX11
             xorg.libXcursor
             xorg.libxcb
             xorg.libXi
+            xorg.libXrandr
+            fontconfig
+            alsa-lib
           ]
           ++ lib.optionals stdenv.isDarwin [
             libiconv
@@ -52,16 +54,7 @@
           src = craneLib.cleanCargoSource ./.;
           strictDeps = true;
           nativeBuildInputs = buildDeps;
-          buildInputs = lib.optionals stdenv.isLinux (
-            with pkgs; [
-              glib
-              gtk3
-              gtk-layer-shell
-              libsoup_3
-              pkg-config
-              webkitgtk_4_1
-            ]
-          );
+          buildInputs = buildDeps;
         };
       in {
         apps.${system}.default = let
@@ -77,7 +70,6 @@
           packages = with pkgs;
             [
               toolchain
-              svelte-language-server
               nushell
               fd
             ]

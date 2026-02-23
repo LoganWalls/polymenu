@@ -1,9 +1,0 @@
-src = "./src"
-
-[options]
-case_sensitive = false
-highlight_matches = true
-
-[window]
-width = 600
-height = 1310

@@ -1,18 +1,17 @@
 use anyhow::{Context, Result};
 use clap::ValueEnum;
-use once_cell::sync::Lazy;
+use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::command::Command;
-use crate::config::Config;
 use crate::expansion::expand_path;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Cursor, Read};
 use std::path::PathBuf;
 
-static STDIN_CONTENT: Lazy<String> = Lazy::new(|| {
+static STDIN_CONTENT: LazyLock<String> = LazyLock::new(|| {
     let mut s = String::new();
     io::stdin().read_to_string(&mut s).unwrap();
     s
@@ -95,36 +94,22 @@ impl DataParser {
     }
 }
 
-impl From<Config> for DataParser {
-    fn from(value: Config) -> Self {
-        let format = value.format.unwrap_or_else(|| {
-            if let Some(extension) = value
-                .file
-                .as_deref()
-                .and_then(|p| p.extension())
-                .and_then(|e| e.to_str())
-            {
-                match extension {
-                    "csv" => IOFormat::Csv,
-                    "json" => IOFormat::Json,
-                    "jsonl" => IOFormat::JsonLines,
-                    _ => IOFormat::Raw,
-                }
-            } else {
-                IOFormat::HeadlessCsv
+pub fn infer_format(config_format: Option<IOFormat>, file: Option<&PathBuf>) -> IOFormat {
+    config_format.unwrap_or_else(|| {
+        if let Some(extension) = file
+            .and_then(|p| p.extension())
+            .and_then(|e| e.to_str())
+        {
+            match extension {
+                "csv" => IOFormat::Csv,
+                "json" => IOFormat::Json,
+                "jsonl" => IOFormat::JsonLines,
+                _ => IOFormat::Raw,
             }
-        });
-        let kind = if let Some(path) = &value.file {
-            DataSourceKind::File(path.to_path_buf())
         } else {
-            DataSourceKind::StdIn
-        };
-        Self {
-            kind,
-            format,
-            headers: value.headers,
+            IOFormat::HeadlessCsv
         }
-    }
+    })
 }
 
 pub fn read_csv(
